@@ -17,6 +17,9 @@ header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding
 header h1{margin:0 0 8px;font-size:18px;letter-spacing:-.3px}
 .chars{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 .chip{flex:0 0 auto;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:7px 12px;font-size:14px}
+.chip.add{border-style:dashed;opacity:.9}
+.reward{margin-top:6px;font-size:13px;color:#5a4a2a;background:#fbf3df;border-radius:8px;padding:5px 8px;line-height:1.4}
+.summary .who.row{display:flex;align-items:center;gap:8px}
 .chip.on{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
 main{padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -188,7 +191,7 @@ const DEFAULT_EVENTS = [
 const EVENT_SOURCE = {title:'라그나로크 온라인 공식 홈페이지 공지사항', url:'https://ro.gnjoy.com/news/notice/list.asp'};
 
 // ===== 라그 수첩 =====
-const APP_VERSION = 1;
+const APP_VERSION = 2;
 const KEY = 'ragsu-v1';
 const DAY = 86400000, HOUR = 3600000;
 const WEEK = ['일','월','화','수','목','금','토'];
@@ -295,7 +298,8 @@ function canEnter(d, ch){ return d.lv <= ch.lv && (!d.maxLv || ch.lv <= d.maxLv)
 function render(){
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   $('#chars').innerHTML = S.chars.map(c =>
-    `<button class="chip ${c.id===S.cur?'on':''}" data-char="${c.id}">${esc(c.name)} ${c.lv}</button>`).join('');
+    `<button class="chip ${c.id===S.cur?'on':''}" data-char="${c.id}">${esc(c.name)} ${c.lv}</button>`).join('')
+    + `<button class="chip add" data-addchar="1" aria-label="캐릭터 넣기">+ 캐릭터</button>`;
   $('#chars').style.display = (S.tab === 'event' || S.tab === 'set') ? 'none' : 'flex';
   const v = $('#view');
   if (!curChar() && (S.tab === 'dun' || S.tab === 'quest')){ v.innerHTML = '<div class="empty">설정에서 캐릭터를 먼저 넣어 주세요.</div>'; return; }
@@ -319,7 +323,7 @@ function viewDungeons(){
   list = [...list].sort((a,b) => (st.get(b.id).ready - st.get(a.id).ready) || (b.lv - a.lv));
   const upcoming = DUNGEONS.filter(d => d.lv > ch.lv).slice(0, 3);
 
-  let h = `<div class="summary"><div class="who">${esc(ch.name)} · ${esc(ch.job)} · ${ch.lv}레벨</div>
+  let h = `<div class="summary"><div class="who row"><span class="grow">${esc(ch.name)} · ${esc(ch.job)} · ${ch.lv}레벨</span><button class="btn small" data-editchar="${ch.id}">레벨 고치기</button></div>
     <div class="stat">갈 수 있는 메모리얼 던전 ${ok.length}곳 · 지금 입장 가능 ${ok.filter(d=>st.get(d.id).ready).length}곳<br>
     ${mine.length ? `내 숙제 ${mine.length}개 중 <b>${readyMine}개</b> 남았어요` : '자주 도는 던전의 ☆를 누르면 내 숙제로 모여요'}</div></div>
     <div class="seg">
@@ -332,7 +336,7 @@ function viewDungeons(){
   for (const d of list) h += dunCard(d, ch, st.get(d.id), stars[d.id]);
   if (upcoming.length){
     h += `<h2>곧 열리는 던전</h2>`;
-    for (const d of upcoming) h += `<div class="card"><div class="title">${esc(d.name)}</div><div class="tags"><span class="tag">${d.lv}레벨부터</span><span class="tag">쿨타임 ${cdInfo(d).label}</span><span class="tag">${d.lv - ch.lv}레벨 남음</span></div></div>`;
+    for (const d of upcoming) h += `<div class="card"><div class="title">${esc(d.name)}</div><div class="tags"><span class="tag">${d.lv}레벨부터</span><span class="tag">쿨타임 ${cdInfo(d).label}</span><span class="tag">${d.lv - ch.lv}레벨 남음</span></div>${d.reward ? `<div class="reward">🎁 ${esc(d.reward)}</div>` : ''}</div>`;
   }
   h += `<div class="foot">던전 정보 출처: <a href="${DUNGEON_SOURCE.url}" target="_blank" rel="noopener">${esc(DUNGEON_SOURCE.title)}</a>. 개인이 정리한 글이라 지금 게임과 다를 수 있어요.</div>`;
   return h;
@@ -345,6 +349,7 @@ function dunCard(d, ch, s, starred){
     <div class="grow" data-open="${d.id}">
       <div class="title">${esc(d.name)}</div>
       <div class="tags"><span class="tag">${d.maxLv ? `${d.lv}~${d.maxLv}레벨` : `${d.lv}레벨부터`}</span><span class="tag">쿨타임 ${c.label}</span>${d.party?`<span class="tag">${esc(d.party)}</span>`:''}</div>
+      ${d.reward ? `<div class="reward">🎁 ${esc(d.reward)}</div>` : ''}
       <div class="status ${s.cls}">${s.text}</div>
     </div>
     <div>${s.last && !s.ready ? `<button class="btn small soft" data-undo="${d.id}">취소</button>` : `<button class="btn main" data-clear="${d.id}" ${s.cls==='no'?'disabled':''}>다녀옴</button>`}</div>

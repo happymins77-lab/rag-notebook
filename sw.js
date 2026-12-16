@@ -1,5 +1,5 @@
 // 고친 내용이 바로 보이도록 인터넷이 되면 항상 새 파일을 받아 쓰고, 안 되면 저장해 둔 파일을 써요
-const CACHE = 'ragsu-v1';
+const CACHE = 'ragsu-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
