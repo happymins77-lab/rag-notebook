@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>라그 수첩</title>
+<meta name="theme-color" content="#1f2a44">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1d2433;--sub:#667085;--line:#e4dfd3;--navy:#1f2a44;--ok:#1d8a4e;--okbg:#e6f4ec;--warn:#b45309;--warnbg:#fdf1e3;--bad:#b42318;--star:#e0a100;--accent:#3355cc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+header h1{margin:0 0 8px;font-size:18px;letter-spacing:-.3px}
+.chars{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:0 0 auto;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:7px 12px;font-size:14px}
+.chip.on{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:13px;color:var(--sub)}
+nav.tabs button b{display:block;font-size:19px;line-height:1.2}
+nav.tabs button.on{color:var(--navy);font-weight:700}
+.summary{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)}
+.summary .who{font-weight:700;font-size:16px}
+.summary .stat{color:var(--sub);margin-top:4px;line-height:1.5}
+.seg{display:flex;background:#e9e4d8;border-radius:10px;padding:3px;margin:8px 0 10px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 4px;font-size:14px;color:var(--sub)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.card.done{opacity:.6}
+.row{display:flex;align-items:flex-start;gap:8px}
+.grow{flex:1;min-width:0}
+.title{font-weight:700;line-height:1.35;word-break:keep-all}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tag{font-size:12px;background:#f1eee6;color:#555;border-radius:6px;padding:2px 6px}
+.status{margin-top:6px;font-size:14px}
+.status.ok{color:var(--ok);font-weight:700}
+.status.wait{color:var(--warn)}
+.status.no{color:var(--bad)}
+.star{border:0;background:none;font-size:22px;line-height:1;padding:2px 2px;color:#c9c3b5}
+.star.on{color:var(--star)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:14px;white-space:nowrap}
+.btn.main{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.btn.soft{background:#f1eee6;border-color:#f1eee6}
+.btn.small{padding:5px 9px;font-size:13px}
+.btn.danger{color:var(--bad)}
+.more{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;font-size:14px;line-height:1.55}
+.more dt{color:var(--sub);font-size:12px;margin-top:6px}
+.more dd{margin:0}
+.navi{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+code{background:#f1eee6;border-radius:6px;padding:2px 6px;font-size:13px}
+h2{font-size:15px;margin:16px 2px 8px;color:var(--sub);font-weight:700}
+.hint{color:var(--sub);font-size:13px;line-height:1.5;margin:6px 2px 10px}
+.empty{text-align:center;color:var(--sub);padding:24px 10px;line-height:1.6}
+label.f{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
+input.t,textarea.t,select.t{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;font-size:16px}
+textarea.t{min-height:70px;resize:vertical}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.dday{font-weight:800;font-size:13px;border-radius:8px;padding:3px 7px;white-space:nowrap;background:#eef1fb;color:var(--accent)}
+.dday.hot{background:#fde8e6;color:var(--bad)}
+.dday.none{background:#f1eee6;color:var(--sub)}
+.check{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px}
+.check input{width:20px;height:20px}
+details>summary{cursor:pointer;color:var(--sub);margin:14px 2px 8px;font-weight:700}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 6px}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:10px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.foot{color:var(--sub);font-size:12px;line-height:1.6;margin:18px 4px}
+.foot a{color:var(--sub)}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>라그 수첩</h1>
+  <div class="chars" id="chars"></div>
+</header>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="dun"><b>⚔️</b>던전</button>
+  <button data-tab="quest"><b>📜</b>퀘스트</button>
+  <button data-tab="event"><b>🎁</b>이벤트</button>
+  <button data-tab="set"><b>⚙️</b>설정</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+// 메모리얼 던전 자료: 라그나로크 인벤 팁 게시판 "레벨별 메모리얼 던전 가이드"(2026-03-22 수정본)를 바탕으로 정리.
+// cd(쿨타임): d1=1일(새벽 초기화 기준), d3=3일, d7=7일, h숫자=입장 후 그 시간, w1=매주 월요일 초기화
+// 칸 순서: id, 이름, 입장레벨, 쿨타임, 인원, NPC, 지역, 맵, x, y, 선행퀘스트, 보상, 참고, 최대레벨, 입장요일(0=일..6=토)
+const DUNGEON_ROWS = [
+ ['fog','안개 숲 미궁',1,'h3','','라피네 병사','비프로스트 남부','bif_fild01',158,340,'','모라주화','',0,''],
+ ['poring','포링 마을',30,'d1','','에밀리','프론테라 필드','prt_fild05',145,235,'','포링마을 대파, 포링마을 당근','60레벨 이하만 입장',60,''],
+ ['sunken','가라앉은 탑',40,'d3','파티 균등 15까지','레티시아','알베르타','alberta',214,74,'','운석가루, 경험치','',0,''],
+ ['orc','오크의 기억',60,'d1','','차분한 과학자','오크 마을','gef_fild10',242,202,'','오크히어로 카드, 타락의 반지','',0,''],
+ ['weekend','주말 메모리얼',60,'d1','','마리아쥬','페이욘 궁수마을','pay_arche',44,124,'','최하급 직업비약, 최하급 성장비약','토·일요일만 입장',0,'06'],
+ ['ogh_b','옛 글래스트 헤임 (초심자)',65,'d3','','특이한 광대','글래스트 헤임','glast_01',196,235,'','응고된 마력','',0,''],
+ ['nidhogg','니드호그의 둥지',70,'d3','','수수께끼의 문','스플랑디드 난폭자의 상처 2층','nyd_dun02',100,201,'통역기, 대륙으로의 보고서, 이그드라실의 수호자 니드호그, 진실을 찾아서','니드호그의 그림자 카드, 대행자의 껍질 조각, 카르도','',0,''],
+ ['toy_b','호러 장난감 던전 (초심자)',70,'d3','','특이한 광대','눈의 마을 루티에','xmas',232,290,'','피묻은 코인','',0,''],
+ ['baphomet','바포메트 봉인 신전',75,'h12','','항마수사 패트릭','성 카피톨리나 수도원','monk_test',309,146,'','바포메트 카드, 마력이 깃든 바포메트 인형, 태구련','',0,''],
+ ['bios_lab','보르세브 연구실',80,'d3','','연구원','생체실험 연구소 지하 4층','lhz_dun04',152,276,'기업, 기업 그 이후의 이야기','생던 진보 카드, 월광검, 카드첩, 고급 무기 상자, 고대의 금장식','',0,''],
+ ['moon_e','낮에 나온 반달 (이지)',80,'d1','','니르엔 대신관','라헬','rachel',174,138,'','신관의 목걸이, 꿈의 파편','',0,''],
+ ['geffen_mc','게펜 마법대회',90,'d1','','차원의 균열 연구 학자','차원의 균열','dali',98,141,'','게펜 마법대회 주화, 게펜 매직 로브, 안티 매직 슈츠, 펜릴 카드','',0,''],
+ ['sara_mem','사라의 기억',99,'d1','','탐험가 레온','차원의 균열','dali',130,107,'','경험치','',0,''],
+ ['friday','금요일 메모리얼',99,'d1','','마리아쥬','게펜 중앙탑','gef_tower',57,170,'','세공용 원석','금요일만 입장',0,'5'],
+ ['infinite','무한의 공간',100,'h3','','무모한 탐험가','파로스 등대섬','cmd_fild07',58,278,'','부서진 마법석, 무한의 보스 카드','',0,''],
+ ['ritual','의식의 방 (EP 16.1)',100,'d1','','닐렘','과거 왕가의 기억','prt_lib_q',91,85,'영웅을 위한 연회','명예의 증표, 비쥬 카드','',0,''],
+ ['bangungot','벙웅곳 병원 2층',100,'d7','','간호사','벙웅곳 병원 1층','ma_dun01',147,10,'경계하는 마을, 간호사','벙웅곳 인형, 벙웅곳의 영혼조각, 벙웅곳 카드','',0,''],
+ ['hh_out','하트헌터 기지외곽 (EP 16.2)',100,'d1','','율리안','아인브로크 필드','ein_fild04',281,337,'테라 글로리아, 하트헌터 군수기지','봉인된 매직 소드, 봉인된 이블 소드, 봉인된 맥시멈 소드, 이블 카드','',0,''],
+ ['werner','베르너 연구소 중추실 (EP 16.2)',100,'d1','','루키','베르너 연구소','slabw01',236,91,'테라 글로리아, 하트헌터 군수기지','초경량 매직 쉴드','',0,''],
+ ['os2','오스 2차 수색 (EP 17.1)',110,'d1','','작전장교','특수경계지역 코르','sp_cor',160,55,'일루시온','코르의 유물(일루시온 액세서리, 코르 코어, 의문의 부속품), 미구엘 카드','',0,''],
+ ['cor','코르 메모리얼 (EP 17.1)',110,'d1','','리벨리온','특수경계지역 코르','sp_cor',113,130,'일루시온','코르의 유물(+9~11 OS무기, 코르 코어, 파손된 무기, 의문의 부속품), EL-A17T 카드','',0,''],
+ ['dream','꿈과 그림자',120,'d1','','루나인','차원의 균열','dali02',111,95,'','지터벅의 이빨, 펜던트 오브 하모니, 펜던트 오브 카오스, 지터벅 카드, 각성한 페르 카드','',0,''],
+ ['cursed','저주의 검사 (망령의 왕궁)',120,'d1','','흙빛의 로열가드','차원의 균열','dali02',43,129,'','흙빛 시리즈, 타노스 시리즈','',0,''],
+ ['airship','비공정 습격',125,'d1','','탐험가 리온','차원의 균열','dali02',136,79,'','비공정 시리즈, 펠록 시리즈','',0,''],
+ ['heel','왕의 구두굽에서',130,'d1','','찰스턴','베루스 발굴지','verus04',73,114,'','찰스턴 부품, 로봇의 기계팔','',0,''],
+ ['ogh_n','옛 글래스트 헤임 (일반)',130,'d1','','후긴','글래스트 헤임','glast_01',204,273,'','응고된 마력, 시간의 결정, 타락한 뿌리 카드, 암다라이스 카드, 글래스트 헤임의 유물(+7~9 시간의 장비, 변형된 시간의 부츠)','',0,''],
+ ['edda_gh_n','EDDA 글래스트 헤임 (일반)',130,'d1','','오스카','글래스트 헤임','glast_01',241,290,'','저주에 잠식 원석, 글래스트 헤임의 유물(+7~9 국왕 슈미츠의 제복·망토, +7~11 시간의 망토), 저주를 삼킨 왕 카드','',0,''],
+ ['moon_h','낮에 나온 반달 (하드)',130,'d1','','니르엔 대신관','라헬','rachel',174,138,'','신관의 목걸이, 꿈의 파편','',0,''],
+ ['demon_tower','마신의 탑',130,'d1','','역사학자 세피트','차원의 균열','dali02',134,119,'','마신 시리즈','',0,''],
+ ['buwaya','부여워 동굴',130,'d1','','경비병','포레스트','ma_fild02',311,317,'경계하는 마을, 숲속의 비밀','부여워 인형, 부여워 영혼조각, 부여워 카드','',0,''],
+ ['forgotten','시간에게 잊혀진 사육장 (EP 17.2)',130,'d1','','루이난','바르문트 저택 정원','ba_maison',311,206,'저택의 손님','바르밀 티켓, 저택의 유물(+7~9 오토매틱 방어구·액세서리, 마동석), 야옹이 카드','',0,''],
+ ['garden_n','수상정원 (일반, 실바 파필리아) (EP 17.2)',130,'d1','','하라드','바르문트 저택 정원','ba_maison',238,44,'저택의 손님, 중독-해독제 완성','바르밀 티켓, 실바 파필리아 카드','',0,''],
+ ['secret1','비밀의 화원 제1 보안구역 (EP 17.2)',130,'d1','','보안구역 출입 담당자','바르문트 저택 정원','ba_maison',120,321,'저택의 손님','바르밀 티켓, 저택의 유물(+7~11 오토매틱 방어구·액세서리, +7~11 저택의 무기, 마동석), 레드 페퍼 카드','',0,''],
+ ['sweety','헤이! 스위티 (EP 17.2)',130,'d1','','보안구역 출입 담당자','바르문트 저택 정원','ba_in01',32,250,'해충 박멸작전','바르밀 티켓, 저택의 유물(+7~9 저택의 무기, 마동석), 스위티 카드','',0,''],
+ ['central_lab','중앙실험실 (삼보)',140,'d1','','문명 탐사원','실험동 OPTATIO','verus01',149,155,'판타스마고리카','보스 카드','',0,''],
+ ['bakonawa','버코너워 호수',140,'d7','','따호','버코너워 호수','ma_scene01',174,179,'경계하는 마을, 버코너워를 물리쳐라','버코너워 인형, 버코너워 영혼조각, 버코너워 카드','',0,''],
+ ['faceworm','페이스웜의 둥지',140,'d1','','마법학자','차원의 균열','dali',80,60,'','거신뱀의 껍질, 페이스웜 퀸의 다리, 페이스웜 퀸 카드','',0,''],
+ ['toy','호러 장난감 던전',140,'d1','','캐서린 제트존슨','눈의 마을 루티에','xmas',134,119,'','피묻은 코인, 상냥한 마음, 상처받은 마음, 장난감 공장의 유물(+7~12 셀린느의 드레스 등), 셀린느 키미 카드','',0,''],
+ ['fortress','공중요새 침공',145,'d3','','과학자 도연','침공당한 프론테라','prt_q',249,79,'영웅을 위한 연회','줄리엣 디 레이첼, 린디합, 해바라기 소년, 사념 시리즈','제한시간 1시간/3시간',0,''],
+ ['fenrir','펜릴과 사라',145,'d7','','번하드 박사','차원의 균열','dali02',97,142,'','사라 카드, 사라의 전투로브, 사라의 귀걸이, 기간테스의 파편','',0,''],
+ ['last_room','마지막 방',150,'d1','','마크','지하 터널','un_myst',163,38,'판타스마고리카, 흔적을 찾아서','폭주하는 칩, 부러진 칩 01, 부러진 칩 02','',0,''],
+ ['ogh_a','옛 글래스트 헤임 (상급)',160,'d3','','후긴','글래스트 헤임','glast_01',204,273,'옛 글래스트 헤임 (일반)','오염된 마력, 시간의 결정, 각성 타락한 뿌리 카드, 각성 암다라이스 카드, 글래스트 헤임의 유물(+9~11 시간의 장비, 변형된 시간의 부츠)','',0,''],
+ ['bios','비오스의 섬',160,'d1','','방황하는 노인','화염동굴','moro_cav',45,60,'불타는 땅, 화염분지','용사의 증표, 용사 시리즈','',0,''],
+ ['morse','모르스의 동굴',160,'d1','','선임 추적대원','화염동굴','moro_cav',61,69,'불타는 땅, 화염분지, 비오스의 섬','용사의 증표, 용사 시리즈','',0,''],
+ ['demon_temple','마신전',160,'d1','','수호자 니드호그','화염동굴','moro_cav',41,73,'불타는 땅, 화염분지, 비오스의 섬, 모르스의 동굴','마신의 정수, 마신의 영혼조각, 브리나라레아, 무스펠스콜, 절망의 신 모로크 카드','',0,''],
+ ['edda_gh_a','EDDA 글래스트 헤임 (상급)',170,'d3','','오스카','글래스트 헤임','glast_01',241,290,'오스카의 시나리오 모드 완료','저주에 침식된 원석, 글래스트 헤임의 유물(+9~11 국왕 슈미츠의 제복·망토, 시간의 갑옷, 국왕 슈미츠의 휘장), 저주를 삼킨 왕 카드','',0,''],
+ ['edda_bio','EDDA 생체연구소 (전투)',170,'d1','','시에라','유노','yuno',216,345,'시에라의 탐사 모드 완료','생체 연구 서류, 생체 실험 파편, 생체던전의 유물(+9~11 무기), 무명의 검사 카드','',0,''],
+ ['ogh_c','옛 글래스트 헤임 (도전)',170,'d3','','오스카','글래스트 헤임','glast_01',143,288,'','시간의 파편, 시간의 보석 원석, 시간의 마력, 시간의 봉인된 서클릿, 글래스트 헤임의 유물(+9~11 로얄 무기, 가디언 무기), 히멜메즈의 환영 카드, 암다라이스의 환영 카드, 타락중인 뿌리 카드','',0,''],
+ ['sanctuary','성소정화 (EP 18)',170,'d1','','신관','라헬','rachel',169,245,'양 속의 늑대','자수정 조각','',0,''],
+ ['villa_n','기만의 별장 (일반) (EP 18)',170,'d1','2인','아이라','회색늑대 마을','wolfvill',79,260,'기도의 방향','자수정 조각, 별장 지하 열쇠(상급 입장용), 아둘테르 무기, 슐랑 카드, 일그러진 신 카드','',0,''],
+ ['thanatos','타나토스 타워',180,'d1','','루민','타나토스 6~7층 사이 계단','thana_step',154,367,'타나토스 타워 상층부 계단 루민과 대화','타나토스 타워의 유물(죄악·선의의 액세서리와 조각), 파괴된 타나토스의 기억 카드','',0,''],
+ ['secret2','비밀의 화원 제2 보안구역 (EP 17.2)',180,'d1','','보안구역 출입 담당자','바르문트 저택 정원','ba_maison',120,321,'저택의 손님','바르밀 티켓 상급, 레드 페퍼 카드, 저택의 유물(+9~11 오토매틱 방어구, +9~11 저택의 무기, 오토매틱 액세서리, 마동석)','',0,''],
+ ['garden_h','수상정원 (어려움, 그랑 파필리아) (EP 17.2)',180,'d1','','하라드','바르문트 저택 정원','ba_maison',238,44,'저택의 손님, 중독-해독제 완성','바르밀 티켓, 그랑 파필리아 카드','',0,''],
+ ['villa_h','기만의 별장 (어려움) (EP 18)',200,'d1','2인 이상','아이라','회색늑대 마을','wolfvill',79,260,'기도의 방향','별장의 유물(+7~12 아둘테르·비바투스 무기 중 1개, +9~11 그레이 울프 방어구, 그레이 울프 액세서리, 자수정 조각), 슐랑 카드, 일그러진 신 카드','',0,''],
+ ['simulation','시뮬레이션 전투 (EP 19)',200,'d1','','아로롱','뱀의 둥지','ijor_nest',66,260,'혼란한 뱀의 둥지','이스가르드의 유물(설화의 꽃잎, 설화 마석류, +7~11 글레이시아 무기 등), 융케아 카드','',0,''],
+ ['airship_d','비공정 파괴작전 (EP 19)',200,'d1','','로프','뱀의 둥지','jor_nest',21,258,'혼란한 뱀의 둥지, 이코노미·비지니스·퍼스트 클래스','이스가르드의 유물(설화 재료, +9~11 글레이시아 무기, +9~11 설화의 방어구 등), 아퀼라 카드','',0,''],
+ ['dark_whisper','재현된 다크 위스퍼 (Ch 01)',200,'d3','파티장 기준','마법사 교수','파괴된 베루스','hem_dun01',208,246,'미지의 위협 완료, 마법사 교수님의 부름 진행','단계별 불사의 마력함(2단 일반 ~ 5단 특상급)','2단 265, 3단 270, 4·5단 275레벨부터',0,''],
+ ['arena','게펜 야간 투기장',210,'d3','','차원 이동기','차원의 균열','dali02',79,60,'게펜 1시 방향 주점의 험상궂은 남자와 대화','게펜 투기장 주화·인증서·챔피언증, 투기장 카드, 매직 어브솔버·대백과 사전 완전판(제작)','',0,''],
+ ['crash','비공정 추락지',215,'d3','','드라이 서클 스트롱','차원의 균열','dali02',137,86,'드라이 서클 스트롱 박사와 대화','추락지의 유물(+9~13 불명의 부츠, 마력이 머문 돌, 오염된 카드첩), 정체불명의 생명체 카드, 미확인 생명체 카드','',0,''],
+ ['regret','회한의 무덤',215,'d1','','회오의 공주','차원의 균열','dali02',78,116,'220레벨 이상, 회오의 공주와 대화','회한의 유물(+7~11 페니텐티아 무기, 미네아스, 사크라이의 분노 등), 사크라이 카드, 티아라 카드','선행 대화는 220레벨부터',0,''],
+ ['sticky','끈적이는 바다 (EP 20)',215,'d1','','꼬뽀 (퀘스트는 라라하 얼음성)','요르문간드 뒤편','jor_back4',101,265,'EP19 얼어붙은 바다, EP20 꼬뽀의 비밀기지','이스가르드의 유물(+7~9 글레이시아 방어구·액세서리 등), 타락한 천사 달팽이 카드','첫 클리어 날 1회 추가 도전 가능',0,''],
+ ['undying','죽지 않는 자 (EP 20)',215,'d1','','세계수의 나뭇가지','성소 작은 가지의 둥지','prt_elib',60,37,'죽지 않는 자','이스가르드의 유물(+7~10 글레이시아 방어구, +9~11 딤 글레이시아 방어구 등), 라스간드 카드','',0,''],
+ ['nirholt','니르홀트의 환영 (Ch 02)',225,'d1','','아르테아의 환영','안전한 장소','ch2safe4',207,35,'일그러진 라그스루트 이질적인 마력 조사','가이드에 보상 정보 없음','',0,''],
+ ['undying_h','죽지 않는 자 (상급) (EP 20)',230,'d1','','세계수의 나뭇가지','성소 작은 가지의 둥지','prt_elib',60,37,'죽지 않는 자','이스가르드의 유물(+9~10 글레이시아 방어구, +9~11 딤 글레이시아 방어구 등), 라스간드 카드','',0,''],
+ ['walter','구 발터호의 기억조각 (EP 21)',230,'d1','','닐렘','어촌 알베르타','jor_albe',192,179,'멈춰버린 영웅의 시대 EP.21','유령선의 유물(+7~11 게오보르그 장비 등), 마석류, 유령선의 선장 카드','',0,''],
+ ['final_n','최후의 전투 (일반) (EP 21)',230,'d1','','하이네','안전한 장소','luna_sf2',260,44,'죽지 않는 자','거대 뱀의 유물(+7~11 게오보르그 장비 등), 마석류, 탄 카드','',0,''],
+ ['constellation','성좌의 탑',240,'d3','','함장 얀센','알베르타','alberta',214,77,'함장 얀센과 대화 후 미스티 아일랜드의 오스카를 통해 입장','운석 가루, 운석 파편, 나흐트지거의 영혼, 베텔기우스의 영혼, 성운 갑옷 재료, 별의 인장','',0,''],
+ ['fire_lake','불의 호수',250,'d1','','차원 포탈','시간의 정원','t_garden',159,236,'대화로 받는 입장 퀘스트','생명의 전당 열쇠, 차원의 결정 조각, 사계절의 기운, 신수의 망토·반지 조합 재료','',0,''],
+ ['life_hall','생명의 전당',250,'w1','입장하는 모두 생명의 전당 열쇠 1개','차원 포탈','시간의 정원','t_garden',149,92,'','생명의 순환, 탄생의 열매, 소멸의 열매, 생명의 진리, 생명의 빛','입장 쿨타임 1시간, 보상은 주 1회(월요일 4시 초기화)',0,''],
+ ['final_h','최후의 전투 (아주 끔찍한 시련) (EP 21)',250,'d1','','하이네','안전한 장소','luna_sf2',260,44,'멈춰버린 영웅의 시대 EP.21','거대 뱀의 유물(잠식당한 탄 하드), 과거의 영웅 파편 상자, 요르스칼프의 정신, 저주의 상징, 타락한 뱀의 형상, 잠식된 열매, 탄 카드','',0,''],
+];
+const DUNGEONS = DUNGEON_ROWS.map(r => ({id:r[0],name:r[1],lv:r[2],cd:r[3],party:r[4],npc:r[5],area:r[6],map:r[7],x:r[8],y:r[9],pre:r[10],reward:r[11],note:r[12],maxLv:r[13],days:r[14]}));
+const DUNGEON_SOURCE = {title:'라그나로크 인벤 팁 게시판 「레벨별 메모리얼 던전 가이드」 (2026-03-22 수정본)', url:'https://www.inven.co.kr/board/ro/1951/6649'};
+
+// 이벤트: 라그나로크 공식 홈페이지 공지(12월 2일, 12월 16일 정기점검 안내, 12월 커뮤니티 이벤트 안내)에서 정리
+// end가 '점검 전'인 것은 그날 오전 10시(점검 시작)로 잡았어요.
+const DEFAULT_EVENTS = [
+ {id:'e_attend_12',name:'12월 출석체크',start:'2026-12-02T15:30',end:'2027-01-05T23:59',daily:true},
+ {id:'e_katyua_12',name:'12월 카츄아의 비밀상자',start:'2026-12-02T15:30',end:'2027-01-06T10:00',endLabel:'1월 6일 점검 전'},
+ {id:'e_noah',name:'스칼롭스 노아의 튜브 콜라보',start:'2026-12-02T15:30',end:'2027-01-06T10:00',endLabel:'1월 6일 점검 전'},
+ {id:'e_refine_up',name:'겨울 프로모션 제련 확률 업',start:'2026-12-02T15:30',end:'2027-01-06T10:00',endLabel:'1월 6일 점검 전'},
+ {id:'e_gh_enchant',name:'글래스트 헤임 도전모드 인챈트 이벤트',start:'2026-12-02T15:30',end:'2027-01-06T10:00',endLabel:'1월 6일 점검 전'},
+ {id:'e_burning',name:'겨울 프로모션 버닝 이벤트',start:'2026-12-02T15:30',end:'2027-01-06T10:00',endLabel:'1월 6일 점검 전'},
+ {id:'e_dau',name:'다우 카프레제와 함께 (굿바이 2026)',start:'2026-12-24T18:00',end:'2027-01-03T18:00'},
+ {id:'e_ald_hunt',name:'알데바란 겨울 사냥대회',start:'2026-12-02T15:30',end:'',note:'공지에 끝나는 날이 적혀 있지 않아요'},
+ {id:'e_ald_holiday',name:'알데바란 윈터 홀리데이',start:'2026-12-16T15:30',end:'2027-01-20T10:00',endLabel:'1월 20일 점검 전'},
+ {id:'e_nyang_coupon',name:'냥다래 마일리지 쿠폰 의상 교환',start:'2026-12-16T15:30',end:'2027-01-06T10:00',endLabel:'1월 6일 점검 전'},
+ {id:'e_kafra_member',name:'카프라 멤버십 (신규 미션)',start:'2026-12-16T15:30',end:'2027-02-17T10:00',endLabel:'2월 17일 점검 전'},
+ {id:'e_c_20q',name:'홈페이지: 스무고개 해보자!',start:'2026-12-08T00:00',end:'2026-12-23T23:59',note:'홈페이지 자유 게시판 공지에 몬스터 이름 댓글'},
+ {id:'e_c_tree',name:'홈페이지: 소원으로 장식하는 트리',start:'2026-12-08T00:00',end:'2026-12-23T23:59',note:'홈페이지 자유 게시판에 소원 글쓰기'},
+ {id:'e_c_count',name:'홈페이지: 카운트 다운!',start:'2026-12-21T00:00',end:'2026-12-31T23:59',note:'홈페이지 자유 게시판에 올해 추억 글쓰기'},
+];
+const EVENT_SOURCE = {title:'라그나로크 온라인 공식 홈페이지 공지사항', url:'https://ro.gnjoy.com/news/notice/list.asp'};
+
+// ===== 라그 수첩 =====
+const APP_VERSION = 1;
+const KEY = 'ragsu-v1';
+const DAY = 86400000, HOUR = 3600000;
+const WEEK = ['일','월','화','수','목','금','토'];
+
+// ---------- 저장 ----------
+function defaultState(){
+  return {
+    resetHour: 4,
+    chars: [
+      {id:'c1', name:'김집착', job:'어비스체이서', lv:229},
+      {id:'c2', name:'김잔영', job:'카게로우', lv:108},
+    ],
+    cur: 'c1',
+    tab: 'dun',
+    filter: {},          // 캐릭터별 던전 보기 방식
+    stars: {},           // stars[캐릭터][던전] = true  (내 숙제)
+    clears: {},          // clears[캐릭터][던전] = 다녀온 시각(ms)
+    cdMode: {},          // cdMode[던전] = 'reset'(4시 초기화) | 'elapsed'(들어간 시각부터)
+    quests: [],          // {id, char, name, step, next, url, done, updated}
+    events: DEFAULT_EVENTS.map(e => ({...e})),
+    eventChecks: {},     // eventChecks[이벤트] = 마지막으로 체크한 시각(ms)
+    eventDone: {},       // eventDone[이벤트] = true
+    removedEvents: [],
+  };
+}
+let S;
+function load(){
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) { S = null; }
+  if (!S || !Array.isArray(S.chars)) S = defaultState();
+  const d = defaultState();
+  for (const k in d) if (S[k] === undefined) S[k] = d[k];
+  if (!S.chars.find(c => c.id === S.cur)) S.cur = S.chars[0] ? S.chars[0].id : null;
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+// ---------- 작은 도구 ----------
+const $ = s => document.querySelector(s);
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1800); }
+function hourLabel(i){ return i===0 ? '밤 12시' : i<6 ? `새벽 ${i}시` : i<12 ? `오전 ${i}시` : i===12 ? '낮 12시' : `오후 ${i-12}시`; }
+function localInput(ms){ const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function pad(n){ return String(n).padStart(2,'0'); }
+function fmtWhen(ms){ const d = new Date(ms); return `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fmtLeft(ms){
+  if (ms <= 0) return '';
+  const h = Math.floor(ms / HOUR), m = Math.floor((ms % HOUR) / 60000);
+  if (h >= 48) return `${Math.floor(h/24)}일 ${h%24}시간 남음`;
+  if (h >= 1) return `${h}시간 ${m}분 남음`;
+  return `${m}분 남음`;
+}
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); toast('복사했어요'); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('복사했어요'); } catch(_) { toast('복사가 안 돼요. 길게 눌러 복사해 주세요'); }
+    ta.remove();
+  }
+}
+function curChar(){ return S.chars.find(c => c.id === S.cur); }
+function charMap(obj, cid){ if (!obj[cid]) obj[cid] = {}; return obj[cid]; }
+
+// ---------- 쿨타임 계산 ----------
+// "게임 날짜"는 새벽 4시(설정값)에 바뀌어요. 4시 전은 전날로 쳐요.
+function gameDayStart(t){
+  const d = new Date(t - S.resetHour * HOUR);
+  d.setHours(0,0,0,0);
+  return d.getTime() + S.resetHour * HOUR;
+}
+function cdInfo(d){
+  const n = parseInt(d.cd.slice(1), 10);
+  if (d.cd[0] === 'h') return {label:`${n}시간`, kind:'h', n};
+  if (d.cd[0] === 'w') return {label:'매주 월요일', kind:'w', n};
+  return {label:`${n}일`, kind:'d', n};
+}
+function nextTime(d, t){
+  const c = cdInfo(d);
+  if (c.kind === 'h') return t + c.n * HOUR;
+  if (c.kind === 'w'){
+    let x = gameDayStart(t) + DAY;
+    while (new Date(x).getDay() !== 1) x += DAY;
+    return x;
+  }
+  if ((S.cdMode[d.id] || 'reset') === 'elapsed') return t + c.n * DAY;
+  const base = new Date(gameDayStart(t));
+  base.setDate(base.getDate() + c.n);   // 날짜로 더해야 시간이 밀리지 않아요
+  return base.getTime();
+}
+function todayGameDow(now){ return new Date(gameDayStart(now) - S.resetHour*HOUR + 12*HOUR).getDay(); }
+function dunStatus(d, ch, now){
+  const last = charMap(S.clears, ch.id)[d.id];
+  if (d.days && !d.days.includes(String(todayGameDow(now)))){
+    const names = d.days.split('').map(x => WEEK[+x]).join('·');
+    return {cls:'no', text:`오늘은 입장할 수 없어요 (${names}요일만)`, ready:false, last};
+  }
+  if (!last) return {cls:'ok', text:'지금 입장 가능', ready:true, last};
+  const nx = nextTime(d, last);
+  if (now >= nx) return {cls:'ok', text:'지금 입장 가능', ready:true, last};
+  return {cls:'wait', text:`${fmtWhen(nx)}부터 · ${fmtLeft(nx - now)}`, ready:false, last, nx};
+}
+function canEnter(d, ch){ return d.lv <= ch.lv && (!d.maxLv || ch.lv <= d.maxLv); }
+
+// ---------- 화면 그리기 ----------
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  $('#chars').innerHTML = S.chars.map(c =>
+    `<button class="chip ${c.id===S.cur?'on':''}" data-char="${c.id}">${esc(c.name)} ${c.lv}</button>`).join('');
+  $('#chars').style.display = (S.tab === 'event' || S.tab === 'set') ? 'none' : 'flex';
+  const v = $('#view');
+  if (!curChar() && (S.tab === 'dun' || S.tab === 'quest')){ v.innerHTML = '<div class="empty">설정에서 캐릭터를 먼저 넣어 주세요.</div>'; return; }
+  if (S.tab === 'dun') v.innerHTML = viewDungeons();
+  else if (S.tab === 'quest') v.innerHTML = viewQuests();
+  else if (S.tab === 'event') v.innerHTML = viewEvents();
+  else v.innerHTML = viewSettings();
+}
+
+let openDun = null;
+function viewDungeons(){
+  const ch = curChar(), now = Date.now();
+  const stars = charMap(S.stars, ch.id);
+  const ok = DUNGEONS.filter(d => canEnter(d, ch));
+  const mine = ok.filter(d => stars[d.id]);
+  const st = new Map(ok.map(d => [d.id, dunStatus(d, ch, now)]));
+  const readyMine = mine.filter(d => st.get(d.id).ready).length;
+  let f = S.filter[ch.id] || (mine.length ? 'mine' : 'all');
+  S.filter[ch.id] = f;   // 별표를 눌러도 보던 화면이 그대로 있게
+  let list = f === 'mine' ? mine : f === 'ready' ? ok.filter(d => st.get(d.id).ready) : ok;
+  list = [...list].sort((a,b) => (st.get(b.id).ready - st.get(a.id).ready) || (b.lv - a.lv));
+  const upcoming = DUNGEONS.filter(d => d.lv > ch.lv).slice(0, 3);
+
+  let h = `<div class="summary"><div class="who">${esc(ch.name)} · ${esc(ch.job)} · ${ch.lv}레벨</div>
+    <div class="stat">갈 수 있는 메모리얼 던전 ${ok.length}곳 · 지금 입장 가능 ${ok.filter(d=>st.get(d.id).ready).length}곳<br>
+    ${mine.length ? `내 숙제 ${mine.length}개 중 <b>${readyMine}개</b> 남았어요` : '자주 도는 던전의 ☆를 누르면 내 숙제로 모여요'}</div></div>
+    <div class="seg">
+      <button data-filter="mine" class="${f==='mine'?'on':''}">★ 내 숙제</button>
+      <button data-filter="ready" class="${f==='ready'?'on':''}">지금 가능</button>
+      <button data-filter="all" class="${f==='all'?'on':''}">전체 (${ok.length})</button>
+    </div>`;
+  if (f === 'mine' && !mine.length) h += `<div class="empty">아직 내 숙제가 없어요.<br>'전체'에서 자주 도는 던전의 ☆를 눌러 모아 보세요.</div>`;
+  else if (!list.length) h += `<div class="empty">지금 입장할 수 있는 던전이 없어요.</div>`;
+  for (const d of list) h += dunCard(d, ch, st.get(d.id), stars[d.id]);
+  if (upcoming.length){
+    h += `<h2>곧 열리는 던전</h2>`;
+    for (const d of upcoming) h += `<div class="card"><div class="title">${esc(d.name)}</div><div class="tags"><span class="tag">${d.lv}레벨부터</span><span class="tag">쿨타임 ${cdInfo(d).label}</span><span class="tag">${d.lv - ch.lv}레벨 남음</span></div></div>`;
+  }
+  h += `<div class="foot">던전 정보 출처: <a href="${DUNGEON_SOURCE.url}" target="_blank" rel="noopener">${esc(DUNGEON_SOURCE.title)}</a>. 개인이 정리한 글이라 지금 게임과 다를 수 있어요.</div>`;
+  return h;
+}
+function dunCard(d, ch, s, starred){
+  const c = cdInfo(d);
+  const open = openDun === d.id;
+  let h = `<div class="card"><div class="row">
+    <button class="star ${starred?'on':''}" data-star="${d.id}" aria-label="내 숙제">${starred?'★':'☆'}</button>
+    <div class="grow" data-open="${d.id}">
+      <div class="title">${esc(d.name)}</div>
+      <div class="tags"><span class="tag">${d.maxLv ? `${d.lv}~${d.maxLv}레벨` : `${d.lv}레벨부터`}</span><span class="tag">쿨타임 ${c.label}</span>${d.party?`<span class="tag">${esc(d.party)}</span>`:''}</div>
+      <div class="status ${s.cls}">${s.text}</div>
+    </div>
+    <div>${s.last && !s.ready ? `<button class="btn small soft" data-undo="${d.id}">취소</button>` : `<button class="btn main" data-clear="${d.id}" ${s.cls==='no'?'disabled':''}>다녀옴</button>`}</div>
+  </div>`;
+  if (open){
+    const navi = `/navi ${d.map} ${d.x}/${d.y}`;
+    h += `<div class="more"><dl>
+      <dt>입장 NPC</dt><dd>${esc(d.npc)} (${esc(d.area)})</dd>
+      <dd class="navi"><code>${esc(navi)}</code><button class="btn small" data-copy="${esc(navi)}">복사</button></dd>
+      <dt>선행 퀘스트</dt><dd>${d.pre ? esc(d.pre) + ` <button class="btn small soft" data-prequest="${d.id}">퀘스트 수첩에 넣기</button>` : '없음'}</dd>
+      <dt>주요 보상</dt><dd>${esc(d.reward)}</dd>
+      ${d.note ? `<dt>참고</dt><dd>${esc(d.note)}</dd>` : ''}
+      ${s.last ? `<dt>마지막으로 다녀온 때</dt><dd>${fmtWhen(s.last)}</dd>` : ''}
+      ${c.kind === 'd' ? `<dt>쿨타임 계산 방식</dt><dd><select class="t" data-cdmode="${d.id}">
+        <option value="reset" ${(S.cdMode[d.id]||'reset')==='reset'?'selected':''}>${hourLabel(S.resetHour)} 초기화 기준</option>
+        <option value="elapsed" ${S.cdMode[d.id]==='elapsed'?'selected':''}>들어간 시각부터 ${c.n*24}시간</option></select></dd>` : ''}
+    </dl></div>`;
+  }
+  return h + `</div>`;
+}
+
+let editQuest = null;
+function viewQuests(){
+  const ch = curChar();
+  const mine = S.quests.filter(q => q.char === ch.id);
+  const doing = mine.filter(q => !q.done).sort((a,b) => b.updated - a.updated);
+  const done = mine.filter(q => q.done);
+  let h = `<div class="summary"><div class="who">${esc(ch.name)}의 퀘스트 수첩</div>
+    <div class="stat">하다 만 퀘스트를 적어 두면 다음에 어디서 다시 시작할지 바로 보여요.</div>
+    <div class="actions"><button class="btn main" data-addquest="1">+ 퀘스트 적기</button></div></div>`;
+  if (!doing.length) h += `<div class="empty">진행 중인 퀘스트가 없어요.<br>던전 화면의 '선행 퀘스트'에서도 바로 넣을 수 있어요.</div>`;
+  for (const q of doing) h += questCard(q);
+  if (done.length) h += `<details><summary>끝낸 퀘스트 ${done.length}개</summary>${done.map(questCard).join('')}</details>`;
+  return h;
+}
+function questCard(q){
+  const d = new Date(q.updated);
+  const url = /^https:\/\//.test(q.url || '') ? q.url : '';
+  return `<div class="card ${q.done?'done':''}">
+    <div class="title">${esc(q.name)}</div>
+    ${q.step ? `<div class="more" style="border:0;padding-top:4px;margin-top:4px"><dt>어디까지 했나</dt><dd>${esc(q.step)}</dd></div>` : ''}
+    ${q.next ? `<div class="more" style="border:0;padding-top:0;margin-top:0"><dt>다음에 할 일</dt><dd>${esc(q.next)}</dd></div>` : ''}
+    ${url ? `<div style="margin-top:6px;font-size:14px"><a href="${esc(url)}" target="_blank" rel="noopener">공략 열기</a></div>` : ''}
+    <div class="hint" style="margin:6px 0 0">마지막 수정 ${d.getMonth()+1}/${d.getDate()}</div>
+    <div class="actions">
+      <button class="btn small" data-editquest="${q.id}">고치기</button>
+      <button class="btn small" data-donequest="${q.id}">${q.done?'다시 진행':'다 했어요'}</button>
+      <button class="btn small danger" data-delquest="${q.id}">지우기</button>
+    </div></div>`;
+}
+function questSheet(q){
+  q = q || {};
+  sheet(`<h3>${q.id ? '퀘스트 고치기' : '퀘스트 적기'}</h3>
+    <label class="f">퀘스트 이름</label><input class="t" id="qName" value="${esc(q.name)}" placeholder="예: 일루시온">
+    <label class="f">어디까지 했나</label><textarea class="t" id="qStep" placeholder="예: 코르 기지에서 작전장교와 대화까지">${esc(q.step)}</textarea>
+    <label class="f">다음에 할 일</label><textarea class="t" id="qNext" placeholder="예: 리벨리온 만나러 가기 (/navi sp_cor 113/130)">${esc(q.next)}</textarea>
+    <label class="f">참고한 공략 주소 (https로 시작)</label><input class="t" id="qUrl" value="${esc(q.url)}" placeholder="https://..." inputmode="url">
+    <div class="actions"><button class="btn main" id="qSave">저장</button><button class="btn" data-close="1">닫기</button></div>`);
+  $('#qSave').onclick = () => {
+    const name = $('#qName').value.trim();
+    if (!name){ toast('퀘스트 이름을 적어 주세요'); return; }
+    const data = {name, step:$('#qStep').value.trim(), next:$('#qNext').value.trim(), url:$('#qUrl').value.trim(), updated:Date.now()};
+    if (q.id) Object.assign(S.quests.find(x => x.id === q.id), data);
+    else S.quests.push({id:uid('q'), char:S.cur, done:false, ...data});
+    save(); closeSheet(); render(); toast('저장했어요');
+  };
+}
+
+function eventEnd(e){ return e.end ? new Date(e.end).getTime() : null; }
+function viewEvents(){
+  const now = Date.now();
+  const evs = S.events;
+  const live = evs.filter(e => new Date(e.start).getTime() <= now && (!e.end || eventEnd(e) > now));
+  const soon = evs.filter(e => new Date(e.start).getTime() > now);
+  const over = evs.filter(e => e.end && eventEnd(e) <= now);
+  const byEnd = (a,b) => (eventEnd(a) ?? 9e15) - (eventEnd(b) ?? 9e15);
+  live.sort((a,b) => (!!S.eventDone[a.id] - !!S.eventDone[b.id]) || byEnd(a,b)); soon.sort((a,b)=>new Date(a.start)-new Date(b.start));
+  const dailyLeft = live.filter(e => e.daily && !S.eventDone[e.id] && !(S.eventChecks[e.id] >= gameDayStart(now))).length;
+  let h = `<div class="summary"><div class="who">진행 중인 이벤트 ${live.length}개</div>
+    <div class="stat">${dailyLeft ? `오늘 체크할 매일 이벤트가 <b>${dailyLeft}개</b> 남았어요` : '오늘 체크할 매일 이벤트는 다 했어요'}</div>
+    <div class="actions"><button class="btn main" data-addevent="1">+ 이벤트 넣기</button><button class="btn" data-paste="1">붙여넣기로 넣기</button></div></div>`;
+  for (const e of live) h += eventCard(e, now);
+  if (soon.length){ h += `<h2>곧 시작</h2>`; for (const e of soon) h += eventCard(e, now); }
+  if (over.length) h += `<details><summary>끝난 이벤트 ${over.length}개</summary>${over.map(e => eventCard(e, now)).join('')}</details>`;
+  h += `<div class="foot">기본 이벤트 출처: <a href="${EVENT_SOURCE.url}" target="_blank" rel="noopener">${esc(EVENT_SOURCE.title)}</a> (12월 2일·12월 16일 점검 공지, 12월 커뮤니티 이벤트). '점검 전'에 끝나는 이벤트는 그날 오전 10시로 계산해요.</div>`;
+  return h;
+}
+function eventCard(e, now){
+  const end = eventEnd(e), start = new Date(e.start).getTime();
+  let dd = '<span class="dday none">기간 미정</span>';
+  if (start > now) dd = `<span class="dday none">${fmtWhen(start)} 시작</span>`;
+  else if (end){
+    const left = end - now;
+    const days = Math.floor((new Date(end).setHours(0,0,0,0) - new Date(now).setHours(0,0,0,0)) / DAY);
+    if (left <= 0) dd = '<span class="dday none">끝남</span>';
+    else if (days === 0) dd = `<span class="dday hot">오늘 ${pad(new Date(end).getHours())}:${pad(new Date(end).getMinutes())} 마감</span>`;
+    else dd = `<span class="dday ${days<=3?'hot':''}">D-${days}</span>`;
+  }
+  const checked = S.eventChecks[e.id] >= gameDayStart(now);
+  const done = !!S.eventDone[e.id];
+  return `<div class="card ${done?'done':''}"><div class="row"><div class="grow">
+      <div class="title">${esc(e.name)}</div>
+      <div class="hint" style="margin:4px 0 0">${end ? `마감 ${esc(e.endLabel || fmtWhen(end))}` : ''}${e.note ? (end?' · ':'') + esc(e.note) : ''}</div>
+    </div>${dd}</div>
+    ${e.daily && start <= now && (!end || end > now) && !done ? `<label class="check"><input type="checkbox" data-echeck="${e.id}" ${checked?'checked':''}> 오늘 했어요</label>` : ''}
+    <div class="actions">
+      <button class="btn small" data-edone="${e.id}">${done?'다시 보기':'다 했어요'}</button>
+      <button class="btn small" data-editevent="${e.id}">고치기</button>
+      <button class="btn small danger" data-delevent="${e.id}">지우기</button>
+    </div></div>`;
+}
+function toLocalInput(s){ return s ? s.slice(0,16) : ''; }
+function eventSheet(e){
+  e = e || {};
+  sheet(`<h3>${e.id ? '이벤트 고치기' : '이벤트 넣기'}</h3>
+    <label class="f">이벤트 이름</label><input class="t" id="eName" value="${esc(e.name)}">
+    <label class="f">시작</label><input class="t" type="datetime-local" id="eStart" value="${toLocalInput(e.start) || localInput(Date.now())}">
+    <label class="f">마감 (모르면 비워 두세요)</label><input class="t" type="datetime-local" id="eEnd" value="${toLocalInput(e.end)}">
+    <label class="check"><input type="checkbox" id="eDaily" ${e.daily?'checked':''}> 매일 체크하는 이벤트 (출석체크 같은 것)</label>
+    <label class="f">메모</label><input class="t" id="eNote" value="${esc(e.note)}">
+    <div class="actions"><button class="btn main" id="eSave">저장</button><button class="btn" data-close="1">닫기</button></div>`);
+  $('#eSave').onclick = () => {
+    const name = $('#eName').value.trim();
+    if (!name){ toast('이벤트 이름을 적어 주세요'); return; }
+    const data = {name, start:$('#eStart').value, end:$('#eEnd').value, daily:$('#eDaily').checked, note:$('#eNote').value.trim(), endLabel:''};
+    if (e.id) Object.assign(S.events.find(x => x.id === e.id), data);
+    else S.events.push({id:uid('e'), ...data});
+    save(); closeSheet(); render(); toast('저장했어요');
+  };
+}
+function pasteSheet(){
+  sheet(`<h3>이벤트 붙여넣기</h3>
+    <div class="hint">Claude가 정리해 드린 이벤트 코드를 그대로 붙여넣으세요. 같은 이벤트는 새 내용으로 바뀌고, 새 이벤트는 더해져요.</div>
+    <textarea class="t" id="pText" style="min-height:160px" placeholder='[{"id":"...","name":"...","start":"2027-01-06T15:30","end":"2027-02-03T10:00"}]'></textarea>
+    <div class="actions"><button class="btn main" id="pGo">넣기</button><button class="btn" data-close="1">닫기</button></div>`);
+  $('#pGo').onclick = () => {
+    let arr;
+    try { arr = JSON.parse($('#pText').value.trim()); if (!Array.isArray(arr)) arr = [arr]; }
+    catch(err){ toast('코드 모양이 맞지 않아요. 처음부터 끝까지 다 복사됐는지 봐 주세요'); return; }
+    let add = 0, upd = 0;
+    for (const x of arr){
+      if (!x || typeof x.name !== 'string' || typeof x.start !== 'string') continue;
+      const clean = {id: String(x.id || uid('e')).slice(0,60), name:x.name.slice(0,80), start:String(x.start).slice(0,16), end:String(x.end||'').slice(0,16),
+        endLabel:String(x.endLabel||'').slice(0,40), daily:!!x.daily, note:String(x.note||'').slice(0,120)};
+      const i = S.events.findIndex(e => e.id === clean.id);
+      if (i >= 0){ S.events[i] = clean; upd++; } else { S.events.push(clean); add++; }
+    }
+    save(); closeSheet(); render(); toast(`새로 ${add}개, 바뀐 것 ${upd}개`);
+  };
+}
+
+function viewSettings(){
+  let h = `<h2>캐릭터</h2>`;
+  for (const c of S.chars) h += `<div class="card"><div class="row"><div class="grow">
+      <div class="title">${esc(c.name)}</div><div class="hint" style="margin:2px 0 0">${esc(c.job)} · ${c.lv}레벨</div></div>
+      <button class="btn small" data-editchar="${c.id}">고치기</button></div></div>`;
+  h += `<button class="btn" data-addchar="1">+ 캐릭터 넣기</button>
+    <h2>초기화 시각</h2>
+    <div class="card"><div class="hint" style="margin-top:0">1일·3일·7일 던전과 매일 이벤트 체크가 풀리는 시각이에요.</div>
+    <select class="t" id="resetHour">${Array.from({length:24},(_,i)=>`<option value="${i}" ${i===S.resetHour?'selected':''}>${hourLabel(i)}</option>`).join('')}</select>
+    <div class="hint">3일·7일 던전은 다녀온 날부터 3일·7일 뒤 이 시각에 풀리게 계산해요. 실제와 다르면 던전을 눌러 '들어간 시각부터'로 바꿀 수 있어요.</div></div>
+    <h2>백업</h2>
+    <div class="card"><div class="hint" style="margin-top:0">기록은 이 휴대폰 브라우저에만 저장돼요. 휴대폰을 바꾸거나 브라우저 기록을 지우기 전에 백업 코드를 복사해 메모장 같은 곳에 보관하세요.</div>
+    <div class="actions"><button class="btn" id="bkCopy">백업 코드 복사</button><button class="btn" id="bkLoad">백업 코드 넣기</button></div></div>
+    <div class="foot">앱 버전 ${APP_VERSION}<br>
+    던전 정보: <a href="${DUNGEON_SOURCE.url}" target="_blank" rel="noopener">${esc(DUNGEON_SOURCE.title)}</a><br>
+    이벤트 정보: <a href="${EVENT_SOURCE.url}" target="_blank" rel="noopener">${esc(EVENT_SOURCE.title)}</a><br>
+    라그나로크 온라인의 저작권은 Gravity Co., Ltd.와 이명진 작가에게 있어요.</div>`;
+  return h;
+}
+function charSheet(c){
+  c = c || {};
+  sheet(`<h3>${c.id ? '캐릭터 고치기' : '캐릭터 넣기'}</h3>
+    <label class="f">이름</label><input class="t" id="cName" value="${esc(c.name)}">
+    <label class="f">직업</label><input class="t" id="cJob" value="${esc(c.job)}">
+    <label class="f">레벨</label><input class="t" id="cLv" type="number" inputmode="numeric" min="1" max="300" value="${c.lv ?? ''}">
+    <div class="actions"><button class="btn main" id="cSave">저장</button>${c.id ? `<button class="btn danger" id="cDel">지우기</button>` : ''}<button class="btn" data-close="1">닫기</button></div>`);
+  $('#cSave').onclick = () => {
+    const name = $('#cName').value.trim(), lv = parseInt($('#cLv').value, 10);
+    if (!name || !(lv >= 1)){ toast('이름과 레벨을 넣어 주세요'); return; }
+    const data = {name, job:$('#cJob').value.trim(), lv};
+    if (c.id) Object.assign(S.chars.find(x => x.id === c.id), data);
+    else { const id = uid('c'); S.chars.push({id, ...data}); S.cur = id; }
+    save(); closeSheet(); render(); toast('저장했어요');
+  };
+  if (c.id) $('#cDel').onclick = () => {
+    if (!confirm(`${c.name} 캐릭터와 그 캐릭터의 던전·퀘스트 기록을 지울까요?`)) return;
+    S.chars = S.chars.filter(x => x.id !== c.id);
+    delete S.stars[c.id]; delete S.clears[c.id];
+    S.quests = S.quests.filter(q => q.char !== c.id);
+    if (S.cur === c.id) S.cur = S.chars[0] ? S.chars[0].id : null;
+    save(); closeSheet(); render();
+  };
+}
+
+// ---------- 아래에서 올라오는 창 ----------
+function sheet(html){
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheetBg';
+  bg.innerHTML = `<div class="sheet">${html}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg || e.target.dataset.close) closeSheet(); });
+  document.body.appendChild(bg);
+}
+function closeSheet(){ const b = $('#sheetBg'); if (b) b.remove(); }
+
+// ---------- 눌렀을 때 ----------
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, [data-open]');
+  if (!t) return;
+  const ds = t.dataset;
+  const ch = curChar();
+  if (ds.tab){ S.tab = ds.tab; openDun = null; save(); render(); window.scrollTo(0,0); }
+  else if (ds.char){ S.cur = ds.char; openDun = null; save(); render(); }
+  else if (ds.filter){ S.filter[ch.id] = ds.filter; save(); render(); }
+  else if (ds.star){ const m = charMap(S.stars, ch.id); m[ds.star] = !m[ds.star]; if (!m[ds.star]) delete m[ds.star]; save(); render(); toast(m[ds.star] ? '내 숙제에 넣었어요' : '내 숙제에서 뺐어요'); }
+  else if (ds.clear){ charMap(S.clears, ch.id)[ds.clear] = Date.now(); save(); render(); toast('다녀옴으로 기록했어요'); }
+  else if (ds.undo){ delete charMap(S.clears, ch.id)[ds.undo]; save(); render(); toast('기록을 지웠어요'); }
+  else if (ds.open !== undefined && t.matches('[data-open]')){ openDun = openDun === ds.open ? null : ds.open; render(); }
+  else if (ds.copy){ copy(ds.copy); }
+  else if (ds.prequest){
+    const d = DUNGEONS.find(x => x.id === ds.prequest);
+    questSheet({name: d.pre, next: `${d.name} 선행 퀘스트`});
+  }
+  else if (ds.addquest) questSheet();
+  else if (ds.editquest) questSheet(S.quests.find(q => q.id === ds.editquest));
+  else if (ds.donequest){ const q = S.quests.find(x => x.id === ds.donequest); q.done = !q.done; q.updated = Date.now(); save(); render(); }
+  else if (ds.delquest){ if (confirm('이 퀘스트 기록을 지울까요?')){ S.quests = S.quests.filter(q => q.id !== ds.delquest); save(); render(); } }
+  else if (ds.addevent) eventSheet();
+  else if (ds.paste) pasteSheet();
+  else if (ds.editevent) eventSheet(S.events.find(x => x.id === ds.editevent));
+  else if (ds.edone){ S.eventDone[ds.edone] = !S.eventDone[ds.edone]; if (!S.eventDone[ds.edone]) delete S.eventDone[ds.edone]; save(); render(); }
+  else if (ds.delevent){ if (confirm('이 이벤트를 지울까요?')){ S.events = S.events.filter(x => x.id !== ds.delevent); save(); render(); } }
+  else if (ds.addchar) charSheet();
+  else if (ds.editchar) charSheet(S.chars.find(c => c.id === ds.editchar));
+  else if (t.id === 'bkCopy') copy(JSON.stringify(S));
+  else if (t.id === 'bkLoad') sheet(`<h3>백업 코드 넣기</h3><div class="hint">지금 기록이 백업 코드의 내용으로 바뀌어요.</div>
+      <textarea class="t" id="bkText" style="min-height:160px"></textarea>
+      <div class="actions"><button class="btn main" id="bkGo">넣기</button><button class="btn" data-close="1">닫기</button></div>`);
+  else if (t.id === 'bkGo'){
+    try { const x = JSON.parse($('#bkText').value.trim()); if (!Array.isArray(x.chars)) throw 0; localStorage.setItem(KEY, JSON.stringify(x)); load(); closeSheet(); render(); toast('백업을 불러왔어요'); }
+    catch(err){ toast('백업 코드가 맞지 않아요'); }
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.cdmode){ S.cdMode[t.dataset.cdmode] = t.value; save(); render(); }
+  else if (t.dataset.echeck){ if (t.checked) S.eventChecks[t.dataset.echeck] = Date.now(); else delete S.eventChecks[t.dataset.echeck]; save(); render(); }
+  else if (t.id === 'resetHour'){ S.resetHour = parseInt(t.value, 10); save(); render(); toast('초기화 시각을 바꿨어요'); }
+});
+
+load(); render();
+setInterval(() => { if (!$('#sheetBg')) render(); }, 60000);   // 1분마다 남은 시간 새로 고침
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#sheetBg')) render(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+</script>
+</body>
+</html>
