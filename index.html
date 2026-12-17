@@ -18,6 +18,17 @@ header h1{margin:0 0 8px;font-size:18px;letter-spacing:-.3px}
 .chars{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 .chip{flex:0 0 auto;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:7px 12px;font-size:14px}
 .chip.add{border-style:dashed;opacity:.9}
+.tag.goal{background:#e6f2ea;color:#2f6b45;font-weight:700}
+.tag.warn{background:#fdf0dc;color:#9a5b00}
+.num{display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;margin-right:6px}
+.gnote{margin-top:6px;font-size:13px;color:#555;line-height:1.5;white-space:pre-wrap}
+.gduns{margin-top:6px;font-size:13px}
+.gduns ul{margin:4px 0 0;padding-left:18px;line-height:1.55}
+.sub{color:var(--sub);font-size:12px}
+.glist{max-height:38vh;overflow:auto;margin-top:6px}
+.gpick{display:flex;gap:8px;align-items:flex-start;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}
+.gpick input{width:20px;height:20px;flex:0 0 auto;margin-top:2px}
+select.t.small{width:auto;padding:5px 8px;font-size:13px}
 .reward{margin-top:6px;font-size:13px;color:#5a4a2a;background:#fbf3df;border-radius:8px;padding:5px 8px;line-height:1.4}
 .summary .who.row{display:flex;align-items:center;gap:8px}
 .chip.on{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
@@ -87,6 +98,7 @@ a{color:var(--accent)}
 <nav class="tabs" id="tabs">
   <button data-tab="dun"><b>⚔️</b>던전</button>
   <button data-tab="quest"><b>📜</b>퀘스트</button>
+  <button data-tab="goal"><b>🎯</b>장비</button>
   <button data-tab="event"><b>🎁</b>이벤트</button>
   <button data-tab="set"><b>⚙️</b>설정</button>
 </nav>
@@ -191,19 +203,20 @@ const DEFAULT_EVENTS = [
 const EVENT_SOURCE = {title:'라그나로크 온라인 공식 홈페이지 공지사항', url:'https://ro.gnjoy.com/news/notice/list.asp'};
 
 // ===== 라그 수첩 =====
-const APP_VERSION = 2;
+const APP_VERSION = 3;
 const KEY = 'ragsu-v1';
 const DAY = 86400000, HOUR = 3600000;
 const WEEK = ['일','월','화','수','목','금','토'];
 
 // ---------- 저장 ----------
 function defaultState(){
+  const chars = [
+    {id:'c1', name:'김집착', job:'어비스체이서', lv:229},
+    {id:'c2', name:'김잔영', job:'카게로우', lv:108},
+  ];
   return {
     resetHour: 4,
-    chars: [
-      {id:'c1', name:'김집착', job:'어비스체이서', lv:229},
-      {id:'c2', name:'김잔영', job:'카게로우', lv:108},
-    ],
+    chars,
     cur: 'c1',
     tab: 'dun',
     filter: {},          // 캐릭터별 던전 보기 방식
@@ -215,12 +228,30 @@ function defaultState(){
     eventChecks: {},     // eventChecks[이벤트] = 마지막으로 체크한 시각(ms)
     eventDone: {},       // eventDone[이벤트] = true
     removedEvents: [],
+    goals: starterGoals(chars),   // goals[캐릭터] = [{id, name, lv, note, status, duns:[던전]}]
   };
+}
+// 처음 버전 3을 열 때 김집착에게 분석해 둔 목표 3개를 넣어 둬요.
+function starterGoals(chars){
+  const g = {};
+  const c = chars.find(x => x.name === '김집착');
+  if (!c) return g;
+  const t = Date.now();
+  g[c.id] = [
+    {id:'g1', name:'쉐도우 장비를 방어 무시 조합으로', lv:null, status:'todo', duns:[], updated:t,
+     note:'공략의 예산 조합: 어비스체이서 아머·슈즈 + 마스터 쉴드 쉐도우, 어비스체이서 이어링·펜던트 + 마스터 웨폰 쉐도우. 목표는 방어 무시 100%. 재료를 주는 던전은 던전 정보에 없어서 연결하지 못했어요.'},
+    {id:'g2', name:'설화 방어구 → 글레 세트', lv:230, status:'todo', duns:['sticky','undying','undying_h'], updated:t,
+     note:'레벨 200~260 공략 기준 230레벨에 바꿔요. 보상에 글레이시아 방어구가 있는 던전 3곳을 연결했어요(글레 세트와 같은 장비로 보고 연결, 확실하지 않음).'},
+    {id:'g3', name:'천공 세트 C등급 9강 → A등급 12강', lv:240, status:'todo', duns:[], updated:t,
+     note:'같은 공략 기준 240레벨에 C등급 9강으로 맞추고 A등급 12강까지 올려요. 재료를 주는 던전은 던전 정보에 없어서 연결하지 못했어요.'},
+  ];
+  return g;
 }
 let S;
 function load(){
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) { S = null; }
   if (!S || !Array.isArray(S.chars)) S = defaultState();
+  if (S.goals === undefined) S.goals = starterGoals(S.chars);
   const d = defaultState();
   for (const k in d) if (S[k] === undefined) S[k] = d[k];
   if (!S.chars.find(c => c.id === S.cur)) S.cur = S.chars[0] ? S.chars[0].id : null;
@@ -292,6 +323,11 @@ function dunStatus(d, ch, now){
   if (now >= nx) return {cls:'ok', text:'지금 입장 가능', ready:true, last};
   return {cls:'wait', text:`${fmtWhen(nx)}부터 · ${fmtLeft(nx - now)}`, ready:false, last, nx};
 }
+function goalDuns(ch){
+  const m = new Map();
+  for (const g of (S.goals[ch.id] || [])) if (g.status !== 'done') for (const id of g.duns || []) if (!m.has(id)) m.set(id, g.name);
+  return m;
+}
 function canEnter(d, ch){ return d.lv <= ch.lv && (!d.maxLv || ch.lv <= d.maxLv); }
 
 // ---------- 화면 그리기 ----------
@@ -302,9 +338,10 @@ function render(){
     + `<button class="chip add" data-addchar="1" aria-label="캐릭터 넣기">+ 캐릭터</button>`;
   $('#chars').style.display = (S.tab === 'event' || S.tab === 'set') ? 'none' : 'flex';
   const v = $('#view');
-  if (!curChar() && (S.tab === 'dun' || S.tab === 'quest')){ v.innerHTML = '<div class="empty">설정에서 캐릭터를 먼저 넣어 주세요.</div>'; return; }
+  if (!curChar() && (S.tab === 'dun' || S.tab === 'quest' || S.tab === 'goal')){ v.innerHTML = '<div class="empty">설정에서 캐릭터를 먼저 넣어 주세요.</div>'; return; }
   if (S.tab === 'dun') v.innerHTML = viewDungeons();
   else if (S.tab === 'quest') v.innerHTML = viewQuests();
+  else if (S.tab === 'goal') v.innerHTML = viewGoals();
   else if (S.tab === 'event') v.innerHTML = viewEvents();
   else v.innerHTML = viewSettings();
 }
@@ -314,7 +351,8 @@ function viewDungeons(){
   const ch = curChar(), now = Date.now();
   const stars = charMap(S.stars, ch.id);
   const ok = DUNGEONS.filter(d => canEnter(d, ch));
-  const mine = ok.filter(d => stars[d.id]);
+  const gm = goalDuns(ch);
+  const mine = ok.filter(d => stars[d.id] || gm.has(d.id));
   const st = new Map(ok.map(d => [d.id, dunStatus(d, ch, now)]));
   const readyMine = mine.filter(d => st.get(d.id).ready).length;
   let f = S.filter[ch.id] || (mine.length ? 'mine' : 'all');
@@ -325,7 +363,7 @@ function viewDungeons(){
 
   let h = `<div class="summary"><div class="who row"><span class="grow">${esc(ch.name)} · ${esc(ch.job)} · ${ch.lv}레벨</span><button class="btn small" data-editchar="${ch.id}">레벨 고치기</button></div>
     <div class="stat">갈 수 있는 메모리얼 던전 ${ok.length}곳 · 지금 입장 가능 ${ok.filter(d=>st.get(d.id).ready).length}곳<br>
-    ${mine.length ? `내 숙제 ${mine.length}개 중 <b>${readyMine}개</b> 남았어요` : '자주 도는 던전의 ☆를 누르면 내 숙제로 모여요'}</div></div>
+    ${mine.length ? `내 숙제 ${mine.length}개 중 <b>${readyMine}개</b> 남았어요` : '자주 도는 던전의 ☆를 누르면 내 숙제로 모여요'}${gm.size ? `<br>🎯 장비 목표용 던전은 내 숙제에 저절로 들어가요` : ''}</div></div>
     <div class="seg">
       <button data-filter="mine" class="${f==='mine'?'on':''}">★ 내 숙제</button>
       <button data-filter="ready" class="${f==='ready'?'on':''}">지금 가능</button>
@@ -333,7 +371,7 @@ function viewDungeons(){
     </div>`;
   if (f === 'mine' && !mine.length) h += `<div class="empty">아직 내 숙제가 없어요.<br>'전체'에서 자주 도는 던전의 ☆를 눌러 모아 보세요.</div>`;
   else if (!list.length) h += `<div class="empty">지금 입장할 수 있는 던전이 없어요.</div>`;
-  for (const d of list) h += dunCard(d, ch, st.get(d.id), stars[d.id]);
+  for (const d of list) h += dunCard(d, ch, st.get(d.id), stars[d.id], gm.get(d.id));
   if (upcoming.length){
     h += `<h2>곧 열리는 던전</h2>`;
     for (const d of upcoming) h += `<div class="card"><div class="title">${esc(d.name)}</div><div class="tags"><span class="tag">${d.lv}레벨부터</span><span class="tag">쿨타임 ${cdInfo(d).label}</span><span class="tag">${d.lv - ch.lv}레벨 남음</span></div>${d.reward ? `<div class="reward">🎁 ${esc(d.reward)}</div>` : ''}</div>`;
@@ -341,14 +379,14 @@ function viewDungeons(){
   h += `<div class="foot">던전 정보 출처: <a href="${DUNGEON_SOURCE.url}" target="_blank" rel="noopener">${esc(DUNGEON_SOURCE.title)}</a>. 개인이 정리한 글이라 지금 게임과 다를 수 있어요.</div>`;
   return h;
 }
-function dunCard(d, ch, s, starred){
+function dunCard(d, ch, s, starred, goal){
   const c = cdInfo(d);
   const open = openDun === d.id;
   let h = `<div class="card"><div class="row">
     <button class="star ${starred?'on':''}" data-star="${d.id}" aria-label="내 숙제">${starred?'★':'☆'}</button>
     <div class="grow" data-open="${d.id}">
       <div class="title">${esc(d.name)}</div>
-      <div class="tags"><span class="tag">${d.maxLv ? `${d.lv}~${d.maxLv}레벨` : `${d.lv}레벨부터`}</span><span class="tag">쿨타임 ${c.label}</span>${d.party?`<span class="tag">${esc(d.party)}</span>`:''}</div>
+      <div class="tags"><span class="tag">${d.maxLv ? `${d.lv}~${d.maxLv}레벨` : `${d.lv}레벨부터`}</span><span class="tag">쿨타임 ${c.label}</span>${d.party?`<span class="tag">${esc(d.party)}</span>`:''}${goal?`<span class="tag goal">🎯 ${esc(goal)}</span>`:''}</div>
       ${d.reward ? `<div class="reward">🎁 ${esc(d.reward)}</div>` : ''}
       <div class="status ${s.cls}">${s.text}</div>
     </div>
@@ -369,6 +407,91 @@ function dunCard(d, ch, s, starred){
     </dl></div>`;
   }
   return h + `</div>`;
+}
+
+// ---------- 장비 목표 ----------
+const GSTAT = {todo:'할 일', doing:'모으는 중', done:'완료'};
+function viewGoals(){
+  const ch = curChar(), now = Date.now();
+  if (!Array.isArray(S.goals[ch.id])) S.goals[ch.id] = [];
+  const goals = S.goals[ch.id];
+  const active = goals.filter(g => g.status !== 'done'), done = goals.filter(g => g.status === 'done');
+  const linked = new Set(active.flatMap(g => g.duns || []));
+  const readyN = DUNGEONS.filter(d => linked.has(d.id) && canEnter(d, ch) && dunStatus(d, ch, now).ready).length;
+  let h = `<div class="summary"><div class="who">${esc(ch.name)}의 장비 목표</div>
+    <div class="stat">바꿀 장비를 순서대로 적어 두고, 재료를 주는 던전을 연결하면 던전 화면의 내 숙제에 저절로 들어가요.<br>
+    ${linked.size ? `연결한 던전 중 지금 입장 가능 <b>${readyN}곳</b>` : '아직 연결한 던전이 없어요'}</div>
+    <div class="actions"><button class="btn main" data-addgoal="1">+ 목표 적기</button></div></div>`;
+  if (!active.length) h += `<div class="empty">진행 중인 장비 목표가 없어요.</div>`;
+  active.forEach((g, i) => { h += goalCard(g, ch, now, i + 1, i === 0, i === active.length - 1); });
+  if (done.length) h += `<details><summary>끝낸 목표 ${done.length}개</summary>${done.map(g => goalCard(g, ch, now, 0, true, true)).join('')}</details>`;
+  h += `<div class="foot">처음 넣어 둔 김집착의 목표는 인벤·라그마야의 어비스체이서 공략(2025년 12월~2026년 5월)을 바탕으로 정리한 순서예요. 시세와 스탯은 반영하지 않았어요.</div>`;
+  return h;
+}
+function goalCard(g, ch, now, n, first, last){
+  const lvTag = g.lv ? (ch.lv >= g.lv ? `<span class="tag">${g.lv}레벨 · 지금 가능</span>` : `<span class="tag warn">${g.lv}레벨부터 · ${g.lv - ch.lv}레벨 남음</span>`) : '';
+  const duns = (g.duns || []).map(id => DUNGEONS.find(d => d.id === id)).filter(Boolean);
+  const dl = duns.map(d => {
+    if (!canEnter(d, ch)) return `<li>${esc(d.name)} <span class="sub">· ${d.lv}레벨부터</span></li>`;
+    const s = dunStatus(d, ch, now);
+    return `<li>${esc(d.name)} <span class="status ${s.cls}" style="display:inline;margin:0">· ${s.text}</span></li>`;
+  }).join('');
+  return `<div class="card ${g.status==='done'?'done':''}">
+    <div class="row"><div class="grow">
+      <div class="title">${n ? `<span class="num">${n}</span>` : ''}${esc(g.name)}</div>
+      <div class="tags">${lvTag}<span class="tag">${GSTAT[g.status] || '할 일'}</span></div>
+      ${g.note ? `<div class="gnote">${esc(g.note)}</div>` : ''}
+      ${duns.length ? `<div class="gduns"><b>재료 던전</b><ul>${dl}</ul></div>` : ''}
+    </div></div>
+    <div class="actions">
+      <select class="t small" data-gstatus="${g.id}" aria-label="목표 상태">${Object.entries(GSTAT).map(([k,v]) => `<option value="${k}" ${g.status===k?'selected':''}>${v}</option>`).join('')}</select>
+      ${g.status !== 'done' ? `<button class="btn small" data-gup="${g.id}" ${first?'disabled':''} aria-label="위로">▲</button><button class="btn small" data-gdown="${g.id}" ${last?'disabled':''} aria-label="아래로">▼</button>` : ''}
+      <button class="btn small" data-editgoal="${g.id}">고치기</button>
+    </div></div>`;
+}
+function goalSheet(g){
+  g = g || {};
+  const picked = new Set(g.duns || []);
+  sheet(`<h3>${g.id ? '장비 목표 고치기' : '장비 목표 적기'}</h3>
+    <label class="f">목표</label><input class="t" id="gName" placeholder="예: 설화 방어구 → 글레 세트" value="${esc(g.name)}">
+    <label class="f">필요 레벨 (없으면 비워 두세요)</label><input class="t" id="gLv" type="number" inputmode="numeric" min="1" max="300" value="${g.lv ?? ''}">
+    <label class="f">메모</label><textarea class="t" id="gNote" placeholder="옵션, 제련 목표, 필요한 재료 등">${esc(g.note)}</textarea>
+    <label class="f">재료 던전 연결하기 · 보상 이름으로 찾기</label><input class="t" id="gKw" placeholder="예: 글레이시아, 카드 이름">
+    <div class="glist" id="gList"></div>
+    <div class="actions"><button class="btn main" id="gSave">저장</button>${g.id ? `<button class="btn danger" id="gDel">지우기</button>` : ''}<button class="btn" data-close="1">닫기</button></div>`);
+  const draw = () => {
+    const kw = $('#gKw').value.trim();
+    const rows = DUNGEONS.filter(d => picked.has(d.id) || (kw && ((d.reward || '').includes(kw) || d.name.includes(kw))));
+    $('#gList').innerHTML = rows.length ? rows.map(d => `<label class="gpick"><input type="checkbox" value="${d.id}" ${picked.has(d.id)?'checked':''}><span><b>${esc(d.name)}</b> <span class="sub">${d.lv}레벨 · ${cdInfo(d).label}</span><br><span class="sub">${esc(d.reward)}</span></span></label>`).join('')
+      : `<div class="hint">${kw ? `보상이나 이름에 '${esc(kw)}'가 들어간 던전이 없어요.` : '보상 이름을 넣으면 그 보상을 주는 던전이 나와요.'}</div>`;
+    $('#gList').querySelectorAll('input').forEach(i => i.onchange = () => { i.checked ? picked.add(i.value) : picked.delete(i.value); });
+  };
+  $('#gKw').oninput = draw; draw();
+  const ch = curChar();
+  $('#gSave').onclick = () => {
+    const name = $('#gName').value.trim();
+    if (!name){ toast('목표를 넣어 주세요'); return; }
+    const lv = parseInt($('#gLv').value, 10);
+    const data = {name, lv: lv >= 1 ? lv : null, note: $('#gNote').value.trim(), duns: [...picked], updated: Date.now()};
+    const list = S.goals[ch.id] || (S.goals[ch.id] = []);
+    if (g.id) Object.assign(list.find(x => x.id === g.id), data);
+    else list.push({id: uid('g'), status:'todo', ...data});
+    save(); closeSheet(); render(); toast('저장했어요');
+  };
+  if (g.id) $('#gDel').onclick = () => {
+    if (!confirm('이 장비 목표를 지울까요?')) return;
+    S.goals[ch.id] = S.goals[ch.id].filter(x => x.id !== g.id);
+    save(); closeSheet(); render();
+  };
+}
+function moveGoal(id, dir){
+  const list = S.goals[curChar().id];
+  const act = list.filter(g => g.status !== 'done');
+  const i = act.findIndex(g => g.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= act.length) return;
+  const a = list.indexOf(act[i]), b = list.indexOf(act[j]);
+  [list[a], list[b]] = [list[b], list[a]];
+  save(); render();
 }
 
 let editQuest = null;
@@ -538,7 +661,7 @@ function charSheet(c){
   if (c.id) $('#cDel').onclick = () => {
     if (!confirm(`${c.name} 캐릭터와 그 캐릭터의 던전·퀘스트 기록을 지울까요?`)) return;
     S.chars = S.chars.filter(x => x.id !== c.id);
-    delete S.stars[c.id]; delete S.clears[c.id];
+    delete S.stars[c.id]; delete S.clears[c.id]; delete S.goals[c.id];
     S.quests = S.quests.filter(q => q.char !== c.id);
     if (S.cur === c.id) S.cur = S.chars[0] ? S.chars[0].id : null;
     save(); closeSheet(); render();
@@ -582,6 +705,10 @@ document.addEventListener('click', e => {
   else if (ds.editevent) eventSheet(S.events.find(x => x.id === ds.editevent));
   else if (ds.edone){ S.eventDone[ds.edone] = !S.eventDone[ds.edone]; if (!S.eventDone[ds.edone]) delete S.eventDone[ds.edone]; save(); render(); }
   else if (ds.delevent){ if (confirm('이 이벤트를 지울까요?')){ S.events = S.events.filter(x => x.id !== ds.delevent); save(); render(); } }
+  else if (ds.addgoal) goalSheet();
+  else if (ds.editgoal) goalSheet((S.goals[ch.id] || []).find(g => g.id === ds.editgoal));
+  else if (ds.gup) moveGoal(ds.gup, -1);
+  else if (ds.gdown) moveGoal(ds.gdown, 1);
   else if (ds.addchar) charSheet();
   else if (ds.editchar) charSheet(S.chars.find(c => c.id === ds.editchar));
   else if (t.id === 'bkCopy') copy(JSON.stringify(S));
@@ -595,7 +722,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.cdmode){ S.cdMode[t.dataset.cdmode] = t.value; save(); render(); }
+  if (t.dataset.gstatus){ const g = (S.goals[curChar().id] || []).find(x => x.id === t.dataset.gstatus); if (g){ g.status = t.value; g.updated = Date.now(); save(); render(); toast(t.value === 'done' ? '목표를 끝냈어요' : '상태를 바꿨어요'); } }
+  else if (t.dataset.cdmode){ S.cdMode[t.dataset.cdmode] = t.value; save(); render(); }
   else if (t.dataset.echeck){ if (t.checked) S.eventChecks[t.dataset.echeck] = Date.now(); else delete S.eventChecks[t.dataset.echeck]; save(); render(); }
   else if (t.id === 'resetHour'){ S.resetHour = parseInt(t.value, 10); save(); render(); toast('초기화 시각을 바꿨어요'); }
 });
